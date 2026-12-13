@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg-app: var(--bg-app);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
+  --color-bg-search: var(--bg-search);
+  --color-bg-read: var(--bg-read);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-star: var(--star);
+  --font-sans: var(--font-sans);
+}
+
+:root {
+  --bg-app: #f6f8fc;
+  --bg-panel: #ffffff;
+  --bg-hover: #f2f6fc;
+  --bg-active: #d3e3fd;
+  --bg-search: #f0f4f9;
+  --bg-read: #f2f6fc;
+  --text-primary: #1f1f1f;
+  --text-secondary: #444746;
+  --text-muted: #5f6368;
+  --border-subtle: #e3e8f0;
+  --accent: #0b57d0;
+  --accent-soft: #c2e7ff;
+  --danger: #b3261e;
+  --star: #f4b400;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --row-h: 40px;
+  --radius-panel: 16px;
+  --radius-pill: 24px;
+  --shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.18);
+  --shadow-compose: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+[data-density="compact"] {
+  --row-h: 32px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.thread-row {
+  height: var(--row-h);
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  background: var(--bg-hover);
+  border-radius: 4px;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in {
+  animation: toast-in 160ms ease-out;
+}
+
+@media print {
+  .no-print { display: none !important; }
+}
