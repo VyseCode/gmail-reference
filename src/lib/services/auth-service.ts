@@ -55,6 +55,19 @@ export async function getMe(userId: string) {
 export async function patchMe(userId: string, patch: Record<string, unknown>) {
   await connectDB();
   if (Object.keys(patch).length === 0) throw badRequest("Empty patch");
+  // Cross-field signature validation against the merged state: defaults must
+  // reference signatures that exist after the patch (covers partial patches
+  // that only change the defaults or only change the list).
+  if ("signatures" in patch || "defaultSignatureId" in patch || "defaultReplySignatureId" in patch) {
+    const current = await User.findById(userId).select("signatures defaultSignatureId defaultReplySignatureId").lean();
+    if (!current) throw unauthorized();
+    const sigs = (patch.signatures as { id: string }[] | undefined) ?? (current.signatures ?? []);
+    const ids = new Set(sigs.map((s) => s.id));
+    const defNew = "defaultSignatureId" in patch ? (patch.defaultSignatureId as string | null) : (current.defaultSignatureId ?? null);
+    const defReply = "defaultReplySignatureId" in patch ? (patch.defaultReplySignatureId as string | null) : (current.defaultReplySignatureId ?? null);
+    if (defNew != null && !ids.has(defNew)) throw badRequest("defaultSignatureId must reference an existing signature");
+    if (defReply != null && !ids.has(defReply)) throw badRequest("defaultReplySignatureId must reference an existing signature");
+  }
   const user = await User.findByIdAndUpdate(userId, { $set: patch }, { new: true }).lean();
   if (!user) throw unauthorized();
   publish({ type: "user.updated", entity: "user", entityId: userId });

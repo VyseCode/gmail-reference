@@ -10,6 +10,9 @@ export function publicUser(u: UserDoc & { _id: unknown }) {
     vacationEnabled: u.vacationEnabled,
     vacationSubject: u.vacationSubject,
     vacationMessage: u.vacationMessage,
+    signatures: (u.signatures ?? []).map((s) => ({ id: s.id, name: s.name, body: s.body })),
+    defaultSignatureId: u.defaultSignatureId ?? null,
+    defaultReplySignatureId: u.defaultReplySignatureId ?? null,
     createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : String(u.createdAt),
   };
 }
