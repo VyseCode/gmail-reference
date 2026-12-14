@@ -56,6 +56,33 @@ export interface MessageInfo {
   createdAt: string;
 }
 
+export interface FilterCriteriaInfo {
+  from: string;
+  to: string;
+  subject: string;
+  hasWords: string;
+  hasAttachment: boolean;
+}
+
+export interface FilterActionsInfo {
+  skipInbox: boolean;
+  applyLabelIds: string[];
+  star: boolean;
+  markRead: boolean;
+  mute: boolean;
+  moveToSpam: boolean;
+  neverSpam: boolean;
+}
+
+export interface FilterInfo {
+  id: string;
+  criteria: FilterCriteriaInfo;
+  actions: FilterActionsInfo;
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Counts {
   inboxUnread: number;
   starred: number;
@@ -134,4 +161,12 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ action: "send" }),
     }),
+  filters: () => apiFetch<FilterInfo[]>("/api/filters"),
+  createFilter: (payload: { criteria: FilterCriteriaInfo; actions: FilterActionsInfo; enabled?: boolean }) =>
+    apiFetch<{ filter: FilterInfo }>("/api/filters", { method: "POST", body: JSON.stringify(payload) }),
+  patchFilter: (id: string, patch: Record<string, unknown>) =>
+    apiFetch<{ filter: FilterInfo }>(`/api/filters/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  deleteFilter: (id: string) => apiFetch<{ id: string; deleted: boolean }>(`/api/filters/${id}`, { method: "DELETE" }),
+  runFilter: (id: string) =>
+    apiFetch<{ id: string; matched: number; updated: number }>(`/api/filters/${id}/run`, { method: "POST", body: "{}" }),
 };

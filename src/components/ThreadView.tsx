@@ -129,6 +129,9 @@ export function ThreadView({ thread, messages, labels, currentEmail, onBack, onA
                   <SpamIcon size={16} /> Report spam (simulated)
                 </button>
               ) : null}
+              <button type="button" role="menuitem" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg-hover" onClick={() => { onAction("filterLikeThis"); setMenuOpen(false); }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" /></svg> Filter messages like this
+              </button>
               <button type="button" role="menuitem" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-bg-hover" onClick={() => { window.print(); setMenuOpen(false); }}>
                 <PrintIcon size={16} /> Print
               </button>
