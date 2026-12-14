@@ -7,6 +7,7 @@ import { Sidebar, type FolderView } from "./Sidebar";
 import { ThreadList } from "./ThreadList";
 import { ThreadView } from "./ThreadView";
 import { ComposeWindow, type ComposeState } from "./ComposeWindow";
+import { pickDefaultSignature } from "@/lib/signatures";
 import { SettingsPanel } from "./SettingsPanel";
 import { Avatar, Badge, EmptyState, IconButton, PrimaryButton, SkeletonRows, TextButton } from "./ui";
 import {
@@ -290,8 +291,13 @@ export function MailboxApp() {
   }
 
   function openCompose(prefill?: Partial<ComposeState>) {
+    const isReply = Boolean(prefill?.threadId);
+    const sigs = user?.signatures ?? [];
+    const def = pickDefaultSignature(sigs, user?.defaultSignatureId, user?.defaultReplySignatureId, isReply ? "reply" : "new");
     setCompose({
       to: "", cc: "", bcc: "", subject: "", body: "", attachments: [],
+      signatures: sigs,
+      signatureId: def?.id ?? null,
       ...prefill,
     });
   }
@@ -732,6 +738,8 @@ export function MailboxApp() {
         subject: draft.subject,
         body: draft.body,
         attachments: draft.attachments ?? [],
+        signatures: user?.signatures ?? [],
+        signatureId: null,
       });
     } catch (e) {
       notify(e instanceof Error ? e.message : "Could not open draft");

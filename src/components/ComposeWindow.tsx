@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { api, type AttachmentInfo } from "./api";
+import { api, type AttachmentInfo, type SignatureInfo } from "./api";
+import { appendSignature, replaceSignature } from "@/lib/signatures";
 import { IconButton, PrimaryButton } from "./ui";
 import { XIcon, MinimizeIcon, ExpandIcon, PaperclipIcon, TrashIcon } from "./icons";
 
@@ -14,6 +15,8 @@ export interface ComposeState {
   subject: string;
   body: string;
   attachments: AttachmentInfo[];
+  signatures?: SignatureInfo[];
+  signatureId?: string | null;
 }
 
 interface Props {
@@ -35,7 +38,10 @@ export function ComposeWindow({ initial, onClose, onSent, onDraftSaved, notify }
   const [showCc, setShowCc] = useState(Boolean(initial.cc));
   const [showBcc, setShowBcc] = useState(Boolean(initial.bcc));
   const [subject, setSubject] = useState(initial.subject);
-  const [body, setBody] = useState(initial.body);
+  const signatures = initial.signatures ?? [];
+  const initialSig = signatures.find((s) => s.id === initial.signatureId) ?? null;
+  const [signatureId, setSignatureId] = useState<string | null>(initial.signatureId ?? null);
+  const [body, setBody] = useState(() => (initial.draftId ? initial.body : appendSignature(initial.body, initialSig?.body ?? "")));
   const [attachments, setAttachments] = useState<AttachmentInfo[]>(initial.attachments);
   const [draftId, setDraftId] = useState<string | undefined>(initial.draftId);
   const [minimized, setMinimized] = useState(false);
@@ -143,6 +149,13 @@ export function ComposeWindow({ initial, onClose, onSent, onDraftSaved, notify }
     onClose();
   }
 
+  function handleSignatureChange(nextId: string | null) {
+    const prev = signatures.find((s) => s.id === signatureId) ?? null;
+    const next = signatures.find((s) => s.id === nextId) ?? null;
+    setBody((b) => replaceSignature(b, prev?.body ?? "", next?.body ?? ""));
+    setSignatureId(nextId);
+  }
+
   function handleAttach(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     const next = files.map((f) => ({
@@ -225,9 +238,27 @@ export function ComposeWindow({ initial, onClose, onSent, onDraftSaved, notify }
               </IconButton>
               <input ref={fileRef} type="file" multiple className="hidden" onChange={handleAttach} aria-label="Attach files" />
             </div>
-            <IconButton label="Discard draft" onClick={handleDiscard}>
-              <TrashIcon size={18} />
-            </IconButton>
+            <div className="flex items-center gap-1">
+              {signatures.length ? (
+                <label className="flex items-center gap-1 text-xs text-text-secondary">
+                  <span className="sr-only">Signature</span>
+                  <select
+                    aria-label="Signature"
+                    className="rounded-full border border-border-subtle bg-transparent px-2 py-1 text-xs focus:border-accent focus:outline-none"
+                    value={signatureId ?? ""}
+                    onChange={(e) => handleSignatureChange(e.target.value || null)}
+                  >
+                    <option value="">No signature</option>
+                    {signatures.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <IconButton label="Discard draft" onClick={handleDiscard}>
+                <TrashIcon size={18} />
+              </IconButton>
+            </div>
           </div>
           <p className="pt-2 text-[11px] text-text-muted">Simulated delivery: local recipients get an inbox copy; external addresses land in Outbox. No real email leaves this app.</p>
         </div>

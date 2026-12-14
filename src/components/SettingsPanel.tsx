@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ApiUser } from "./api";
+import type { ApiUser, SignatureInfo } from "./api";
 import { IconButton, PrimaryButton, Avatar } from "./ui";
 import { XIcon } from "./icons";
 
@@ -21,8 +21,27 @@ export function SettingsPanel({ user, onClose, onSave, notify }: Props) {
   const [vacationEnabled, setVacationEnabled] = useState(user.vacationEnabled);
   const [vacationSubject, setVacationSubject] = useState(user.vacationSubject);
   const [vacationMessage, setVacationMessage] = useState(user.vacationMessage);
+  const [signatures, setSignatures] = useState<SignatureInfo[]>(user.signatures ?? []);
+  const [defaultSignatureId, setDefaultSignatureId] = useState<string | null>(user.defaultSignatureId ?? null);
+  const [defaultReplySignatureId, setDefaultReplySignatureId] = useState<string | null>(user.defaultReplySignatureId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function addSignature() {
+    if (signatures.length >= 3) return;
+    const id = `sig-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    setSignatures((prev) => [...prev, { id, name: `Signature ${prev.length + 1}`, body: "" }]);
+  }
+
+  function updateSignature(id: string, patch: Partial<SignatureInfo>) {
+    setSignatures((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+  }
+
+  function removeSignature(id: string) {
+    setSignatures((prev) => prev.filter((s) => s.id !== id));
+    if (defaultSignatureId === id) setDefaultSignatureId(null);
+    if (defaultReplySignatureId === id) setDefaultReplySignatureId(null);
+  }
 
   async function save() {
     setError(null);
@@ -35,6 +54,9 @@ export function SettingsPanel({ user, onClose, onSave, notify }: Props) {
         vacationEnabled,
         vacationSubject: vacationSubject.trim(),
         vacationMessage: vacationMessage.trim(),
+        signatures: signatures.map((s) => ({ id: s.id, name: s.name.trim() || "Signature", body: s.body })),
+        defaultSignatureId,
+        defaultReplySignatureId,
       });
       notify("Settings saved");
       onClose();
@@ -113,6 +135,72 @@ export function SettingsPanel({ user, onClose, onSave, notify }: Props) {
           <label htmlFor="vacation-message" className="mb-1 mt-3 block text-xs font-medium text-text-secondary">Message</label>
           <textarea id="vacation-message" className={`${inputCls} min-h-[80px]`} value={vacationMessage} onChange={(e) => setVacationMessage(e.target.value)} placeholder="I am away and will reply when I return." disabled={!vacationEnabled} />
           <p className="mt-2 text-xs text-text-muted">Simulated only: no automatic replies are actually sent in this reference clone.</p>
+        </section>
+
+        <section aria-labelledby="settings-signatures" className="mb-6">
+          <h3 id="settings-signatures" className="mb-2 text-sm font-semibold text-text-primary">Signatures</h3>
+          <p className="mb-3 text-xs text-text-muted">Plain-text signatures (up to 3). The default is appended to new mail; the reply default is used for replies and forwards.</p>
+          <div className="flex flex-col gap-3">
+            {signatures.map((sig) => (
+              <div key={sig.id} className="rounded-lg border border-border-subtle px-3 py-2.5">
+                <div className="mb-2 flex items-center gap-2">
+                  <label htmlFor={`sig-name-${sig.id}`} className="sr-only">Signature name</label>
+                  <input
+                    id={`sig-name-${sig.id}`}
+                    className="min-w-0 flex-1 rounded border border-border-subtle px-2 py-1.5 text-sm focus:border-accent focus:outline-none"
+                    value={sig.name}
+                    onChange={(e) => updateSignature(sig.id, { name: e.target.value })}
+                    placeholder="Signature name"
+                  />
+                  <button type="button" className="shrink-0 text-xs font-medium text-danger hover:underline" onClick={() => removeSignature(sig.id)}>
+                    Delete
+                  </button>
+                </div>
+                <label htmlFor={`sig-body-${sig.id}`} className="sr-only">Signature text for {sig.name}</label>
+                <textarea
+                  id={`sig-body-${sig.id}`}
+                  className="min-h-[64px] w-full rounded border border-border-subtle px-2 py-1.5 text-sm focus:border-accent focus:outline-none"
+                  value={sig.body}
+                  onChange={(e) => updateSignature(sig.id, { body: e.target.value })}
+                  placeholder={"Best,\nAlex"}
+                  maxLength={2000}
+                />
+                <div className="mt-2 flex flex-col gap-1.5">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="default-signature"
+                      className="accent-[#0b57d0]"
+                      checked={defaultSignatureId === sig.id}
+                      onChange={() => setDefaultSignatureId(sig.id)}
+                    />
+                    Default for new mail
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="default-reply-signature"
+                      className="accent-[#0b57d0]"
+                      checked={defaultReplySignatureId === sig.id}
+                      onChange={() => setDefaultReplySignatureId(sig.id)}
+                    />
+                    Default for replies/forwards
+                  </label>
+                </div>
+              </div>
+            ))}
+            {signatures.length === 0 ? (
+              <p className="rounded-lg bg-bg-hover px-3 py-2.5 text-sm text-text-secondary">No signatures yet — compose will not append anything.</p>
+            ) : null}
+            <button
+              type="button"
+              className="self-start rounded-full border border-border-subtle px-3 py-1.5 text-sm font-medium text-accent hover:bg-bg-hover disabled:opacity-40"
+              onClick={addSignature}
+              disabled={signatures.length >= 3}
+            >
+              + Create signature{signatures.length >= 3 ? " (max 3)" : ""}
+            </button>
+          </div>
         </section>
 
         {error ? <p role="alert" className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-danger">{error}</p> : null}
