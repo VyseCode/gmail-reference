@@ -81,12 +81,51 @@ threadSchema.index({ ownerId: 1, isStarred: 1, lastMessageAt: -1 });
 threadSchema.index({ ownerId: 1, labelIds: 1, lastMessageAt: -1 });
 threadSchema.index({ ownerId: 1, snoozedUntil: 1 });
 
+const filterCriteriaSchema = new Schema(
+  {
+    from: { type: String, default: "", trim: true, maxlength: 254 },
+    to: { type: String, default: "", trim: true, maxlength: 254 },
+    subject: { type: String, default: "", trim: true, maxlength: 300 },
+    hasWords: { type: String, default: "", trim: true, maxlength: 300 },
+    hasAttachment: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const filterActionsSchema = new Schema(
+  {
+    skipInbox: { type: Boolean, default: false },
+    applyLabelIds: [{ type: Schema.Types.ObjectId, ref: "Label" }],
+    star: { type: Boolean, default: false },
+    markRead: { type: Boolean, default: false },
+    mute: { type: Boolean, default: false },
+    moveToSpam: { type: Boolean, default: false },
+    neverSpam: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const filterSchema = new Schema(
+  {
+    ownerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    criteria: { type: filterCriteriaSchema, default: () => ({}) },
+    actions: { type: filterActionsSchema, default: () => ({}) },
+    enabled: { type: Boolean, default: true },
+    seedKey: { type: String, unique: true, sparse: true },
+  },
+  { timestamps: true, strict: true }
+);
+// Deterministic evaluation order: creation order (createdAt asc, _id asc tiebreak).
+filterSchema.index({ ownerId: 1, createdAt: 1, _id: 1 });
+
 export type UserDoc = InferSchemaType<typeof userSchema>;
 export type LabelDoc = InferSchemaType<typeof labelSchema>;
 export type ThreadDoc = InferSchemaType<typeof threadSchema>;
 export type MessageDoc = InferSchemaType<typeof messageSchema>;
+export type FilterDoc = InferSchemaType<typeof filterSchema>;
 
 export const User: Model<UserDoc> = (models.User as Model<UserDoc>) ?? model<UserDoc>("User", userSchema);
 export const Label: Model<LabelDoc> = (models.Label as Model<LabelDoc>) ?? model<LabelDoc>("Label", labelSchema);
 export const Thread: Model<ThreadDoc> = (models.Thread as Model<ThreadDoc>) ?? model<ThreadDoc>("Thread", threadSchema);
 export const Message: Model<MessageDoc> = (models.Message as Model<MessageDoc>) ?? model<MessageDoc>("Message", messageSchema);
+export const Filter: Model<FilterDoc> = (models.Filter as Model<FilterDoc>) ?? model<FilterDoc>("Filter", filterSchema);
