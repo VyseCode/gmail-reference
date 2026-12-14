@@ -1,4 +1,4 @@
-import type { UserDoc, ThreadDoc, MessageDoc, LabelDoc } from "./models";
+import type { UserDoc, ThreadDoc, MessageDoc, LabelDoc, FilterDoc } from "./models";
 
 export function publicUser(u: UserDoc & { _id: unknown }) {
   return {
@@ -34,6 +34,33 @@ export function serializeThread(t: ThreadDoc & { _id: unknown }) {
     lastFromEmail: t.lastFromEmail,
     snippet: t.snippet,
     messageCount: t.messageCount,
+  };
+}
+
+export function serializeFilter(f: FilterDoc & { _id: unknown }) {
+  const c = f.criteria ?? ({} as FilterDoc["criteria"]);
+  const a = f.actions ?? ({} as FilterDoc["actions"]);
+  return {
+    id: String(f._id),
+    criteria: {
+      from: c.from ?? "",
+      to: c.to ?? "",
+      subject: c.subject ?? "",
+      hasWords: c.hasWords ?? "",
+      hasAttachment: Boolean(c.hasAttachment),
+    },
+    actions: {
+      skipInbox: Boolean(a.skipInbox),
+      applyLabelIds: (a.applyLabelIds ?? []).map(String),
+      star: Boolean(a.star),
+      markRead: Boolean(a.markRead),
+      mute: Boolean(a.mute),
+      moveToSpam: Boolean(a.moveToSpam),
+      neverSpam: Boolean(a.neverSpam),
+    },
+    enabled: Boolean(f.enabled),
+    createdAt: f.createdAt instanceof Date ? f.createdAt.toISOString() : String(f.createdAt),
+    updatedAt: f.updatedAt instanceof Date ? f.updatedAt.toISOString() : String(f.updatedAt),
   };
 }
 

@@ -4,6 +4,7 @@ import { badRequest, notFound } from "../errors";
 import { serializeMessage } from "../serialize";
 import { publish } from "../events";
 import { mailAdapter } from "./mail-adapter";
+import { evaluateFiltersForMail } from "./filter-service";
 import { snippetOf, findLocalUsers } from "./thread-service";
 import type { SessionUser } from "../auth";
 
@@ -120,12 +121,29 @@ export async function createMessage(user: SessionUser, input: ComposeInput) {
   for (const email of delivery.deliveredLocally) {
     const recipient = localMap.get(email.toLowerCase());
     if (!recipient || recipient.id === user.id) continue;
+    // Filters engine: evaluate the recipient's filters on simulated delivery,
+    // before the recipient thread is created (creation order, deterministic).
+    const filtered = await evaluateFiltersForMail(
+      recipient.id,
+      {
+        fromEmail,
+        toEmails: input.to,
+        ccEmails: input.cc,
+        subject: threadSubject,
+        body: input.body,
+        hasAttachment: input.attachments.length > 0,
+      },
+      { folder: "inbox", isRead: false, isStarred: false, isMuted: false, labelIds: [] }
+    );
     const rThread = await Thread.create({
       ownerId: recipient.id,
       subject: threadSubject,
       participants: [...new Set([fromEmail, ...allRecipients].map((e) => e.toLowerCase()))],
-      folder: "inbox",
-      isRead: false,
+      folder: filtered.folder as "inbox" | "spam" | "all",
+      isRead: filtered.isRead,
+      isStarred: filtered.isStarred,
+      isMuted: filtered.isMuted,
+      labelIds: filtered.labelIds,
       lastMessageAt: now,
       lastFromName: fromName,
       lastFromEmail: fromEmail,

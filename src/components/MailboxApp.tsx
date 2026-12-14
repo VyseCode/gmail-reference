@@ -8,6 +8,7 @@ import { ThreadList } from "./ThreadList";
 import { ThreadView } from "./ThreadView";
 import { ComposeWindow, type ComposeState } from "./ComposeWindow";
 import { SettingsPanel } from "./SettingsPanel";
+import { FiltersPanel } from "./FiltersPanel";
 import { Avatar, Badge, EmptyState, IconButton, PrimaryButton, SkeletonRows, TextButton } from "./ui";
 import {
   LogoMark, MenuIcon, SearchIcon, GearIcon, HelpIcon, XIcon, ChevronLeftIcon,
@@ -57,6 +58,8 @@ export function MailboxApp() {
   const [openMessages, setOpenMessages] = useState<MessageInfo[]>([]);
   const [compose, setCompose] = useState<ComposeState | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterPrefill, setFilterPrefill] = useState<{ from?: string; subject?: string } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -258,6 +261,15 @@ export function MailboxApp() {
           await patchThreadLocal(t.id, { labelIds: next });
           break;
         }
+        case "filterLikeThis": {
+          const last = openMessages[openMessages.length - 1];
+          setFilterPrefill({
+            from: last?.fromEmail ?? t.lastFromEmail,
+            subject: t.subject,
+          });
+          setFiltersOpen(true);
+          break;
+        }
       }
       void loadThreads(false);
       void refreshCounts();
@@ -454,6 +466,9 @@ export function MailboxApp() {
           <span className="relative hidden lg:block">
             <IconButton label="Help and shortcuts" onClick={() => setHelpOpen((v) => !v)}><HelpIcon size={22} /></IconButton>
           </span>
+          <IconButton label="Filters" onClick={() => { setFilterPrefill(null); setFiltersOpen((v) => !v); }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z" /></svg>
+          </IconButton>
           <IconButton label="Settings" onClick={() => setSettingsOpen((v) => !v)}><GearIcon size={22} /></IconButton>
           <div className="relative">
             <button type="button" aria-label={`Account: ${user.name}`} aria-haspopup="menu" aria-expanded={accountOpen} onClick={() => setAccountOpen((v) => !v)} className="ml-1 rounded-full">
@@ -657,6 +672,16 @@ export function MailboxApp() {
 
       {settingsOpen ? (
         <SettingsPanel user={user} onClose={() => setSettingsOpen(false)} onSave={handleSaveSettings} notify={notify} />
+      ) : null}
+
+      {filtersOpen ? (
+        <FiltersPanel
+          labels={labels}
+          prefill={filterPrefill}
+          onClose={() => { setFiltersOpen(false); setFilterPrefill(null); }}
+          onChanged={() => { void loadThreads(false); void refreshCounts(); }}
+          notify={notify}
+        />
       ) : null}
 
       {helpOpen ? (

@@ -12,7 +12,7 @@ for (const name of [".env.local", ".env"]) {
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { connectDB } from "../src/lib/db";
-import { User, Label, Thread, Message } from "../src/lib/models";
+import { User, Label, Thread, Message, Filter } from "../src/lib/models";
 
 function mulberry32(seed: number) {
   return function () {
@@ -224,11 +224,30 @@ async function main() {
     await Thread.updateOne({ _id: thread._id }, { $set: { lastMessageAt: new Date(cursor) } });
   }
 
-  const [users, labels, threadsTotal, messagesTotal] = await Promise.all([
+  // Example filter for the demo user: mail from Maya gets the Work label + a star.
+  const workLabelId = labelIds.get("work");
+  if (workLabelId) {
+    await Filter.updateOne(
+      { seedKey: "filter-maya-work" },
+      {
+        $setOnInsert: {
+          ownerId: demoId,
+          criteria: { from: "maya@northwind.test", to: "", subject: "", hasWords: "", hasAttachment: false },
+          actions: { skipInbox: false, applyLabelIds: [workLabelId], star: true, markRead: false, mute: false, moveToSpam: false, neverSpam: false },
+          enabled: true,
+          seedKey: "filter-maya-work",
+        },
+      },
+      { upsert: true }
+    );
+  }
+
+  const [users, labels, threadsTotal, messagesTotal, filtersTotal] = await Promise.all([
     User.countDocuments({}),
     Label.countDocuments({ ownerId: demoId }),
     Thread.countDocuments({ ownerId: demoId }),
     Message.countDocuments({ ownerId: demoId }),
+    Filter.countDocuments({ ownerId: demoId }),
   ]);
 
   console.log("Seed complete (idempotent upsert by seedKey):");
@@ -236,6 +255,7 @@ async function main() {
   console.log(`  labels (demo):      ${labels}`);
   console.log(`  threads (demo):     ${threadsTotal}`);
   console.log(`  messages (demo):    ${messagesTotal}`);
+  console.log(`  filters (demo):     ${filtersTotal}`);
   console.log(`  demo account:       demo@mailbox.test / ${DEMO_PASSWORD}`);
   console.log(`  second local user:  maya@northwind.test / ${DEMO_PASSWORD}`);
   await mongoose.disconnect();
