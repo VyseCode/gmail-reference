@@ -17,6 +17,14 @@ export const loginSchema = z
   })
   .strict();
 
+export const signatureSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64),
+    name: z.string().trim().min(1).max(40),
+    body: z.string().max(2000),
+  })
+  .strict();
+
 export const patchMeSchema = z
   .object({
     name: z.string().trim().min(1).max(80).optional(),
@@ -25,9 +33,23 @@ export const patchMeSchema = z
     vacationEnabled: z.boolean().optional(),
     vacationSubject: z.string().trim().max(200).optional(),
     vacationMessage: z.string().trim().max(2000).optional(),
+    signatures: z.array(signatureSchema).max(3).optional(),
+    defaultSignatureId: z.string().trim().max(64).nullable().optional(),
+    defaultReplySignatureId: z.string().trim().max(64).nullable().optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0, { message: "Empty patch" });
+  .refine((v) => Object.keys(v).length > 0, { message: "Empty patch" })
+  .refine(
+    (v) => {
+      if (!v.signatures) return true;
+      const ids = new Set(v.signatures.map((s) => s.id));
+      if (ids.size !== v.signatures.length) return false;
+      if (v.defaultSignatureId != null && !ids.has(v.defaultSignatureId)) return false;
+      if (v.defaultReplySignatureId != null && !ids.has(v.defaultReplySignatureId)) return false;
+      return true;
+    },
+    { message: "Signature defaults must reference an existing signature id (ids must be unique)" }
+  );
 
 export const createLabelSchema = z
   .object({

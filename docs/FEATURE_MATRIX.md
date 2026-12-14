@@ -56,3 +56,4 @@ Tiers: 0 = core loop, 1 = product completeness, 2 = depth, 3 = polish.
 | 48 | Date formatting | Owner | Today → time; week → weekday; older → date | Client util | Rows | — | 3 |
 | 49 | Cc/Bcc fields toggle | Owner | Compose → Cc/Bcc links reveal fields | Client + API | Compose window | Bcc stripped for recipients | 1 |
 | 50 | Discard draft | Owner | Compose trash icon → confirm → draft deleted | `DELETE /api/messages/:id` | Compose window | Unsent new compose just closes | 1 |
+| 51 | Multiple signatures | Owner | Settings → Signatures → create/edit/delete (max 3), set new-mail and reply defaults → compose appends default signature, footer picker switches/removes | `PATCH /api/auth/me` `{signatures, defaultSignatureId, defaultReplySignatureId}` | Settings panel, compose footer | >3 or duplicate ids 400; defaults must reference existing ids; empty list = no insertion; drafts round-trip body unchanged | 1 |

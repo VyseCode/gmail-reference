@@ -1,3 +1,9 @@
+export interface SignatureInfo {
+  id: string;
+  name: string;
+  body: string;
+}
+
 export interface ApiUser {
   id: string;
   email: string;
@@ -7,6 +13,9 @@ export interface ApiUser {
   vacationEnabled: boolean;
   vacationSubject: string;
   vacationMessage: string;
+  signatures: SignatureInfo[];
+  defaultSignatureId: string | null;
+  defaultReplySignatureId: string | null;
   createdAt: string;
 }
 

@@ -1,5 +1,14 @@
 import { models, model, Schema, type InferSchemaType, type Model } from "mongoose";
 
+const signatureSchema = new Schema(
+  {
+    id: { type: String, required: true, maxlength: 64 },
+    name: { type: String, required: true, trim: true, maxlength: 40 },
+    body: { type: String, required: true, maxlength: 2000 },
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -10,6 +19,9 @@ const userSchema = new Schema(
     vacationEnabled: { type: Boolean, default: false },
     vacationSubject: { type: String, default: "", maxlength: 200 },
     vacationMessage: { type: String, default: "", maxlength: 2000 },
+    signatures: { type: [signatureSchema], default: [] },
+    defaultSignatureId: { type: String, default: null },
+    defaultReplySignatureId: { type: String, default: null },
     seedKey: { type: String, unique: true, sparse: true },
   },
   { timestamps: true, strict: true }
